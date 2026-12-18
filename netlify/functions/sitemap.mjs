@@ -3,7 +3,7 @@
 // Perfis não entram: não há uma opção de "perfil indexável" escolhida pela pessoa (privacidade).
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../js/config.js';
 
-const PAGINAS = ['index.html', 'jogos.html', 'novidades.html', 'promocoes.html', 'comunidades.html', 'conquistas.html', 'sobre.html', 'contato.html', 'privacidade.html', 'termos.html', 'diretrizes.html', 'feed.html'];
+const PAGINAS = ['', 'jogos.html', 'novidades.html', 'promocoes.html', 'comunidades.html', 'conquistas.html', 'sobre.html', 'contato.html', 'privacidade.html', 'termos.html', 'diretrizes.html', 'feed.html'];
 const rest = async (c) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${c}`, { headers: { apikey: SUPABASE_ANON_KEY }, signal: AbortSignal.timeout(15000) }); return r.ok ? r.json() : []; } catch { return []; } };
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const dia = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
@@ -18,7 +18,7 @@ export default async (req) => {
     rest('news?select=created_at&published=eq.true&order=created_at.desc&limit=1'),
   ]);
   const urls = [
-    ...PAGINAS.map((p) => ({ loc: `${base}/${p}`, mod: ['index.html', 'novidades.html'].includes(p) ? dia(ultimaNoticia[0]?.created_at) : null })),
+    ...PAGINAS.map((p) => ({ loc: `${base}/${p}`, mod: ['', 'novidades.html'].includes(p) ? dia(ultimaNoticia[0]?.created_at) : null })),
     ...jogos.map((g) => ({ loc: `${base}/jogo.html?slug=${encodeURIComponent(g.slug)}`, mod: dia(g.created_at) })),
     ...comms.map((c) => ({ loc: `${base}/comunidade.html?id=${c.id}`, mod: dia(c.ultima_atividade || c.created_at) })),
     ...listas.map((l) => ({ loc: `${base}/lista.html?id=${l.id}`, mod: dia(l.updated_at) })),
