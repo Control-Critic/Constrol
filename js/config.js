@@ -13,3 +13,9 @@ export const SUPABASE_ANON_KEY = 'sb_publishable_9EnmFX6R1I_JNkSJ348ldg_nCi8bD7d
 export const ICE_SERVERS = [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
 ];
+
+// Analytics externo (opcional): Umami Cloud, gratuito e sem cookies de rastreamento.
+// Vazio = desligado (o site já tem contadores próprios agregados). Para ligar:
+// 1) crie a conta em https://cloud.umami.is e adicione o site control-critic.netlify.app;
+// 2) cole aqui o "Website ID" que ele mostrar. Passo a passo em docs/medicao-seo.md.
+export const UMAMI_WEBSITE_ID = '';
