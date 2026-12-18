@@ -3,8 +3,9 @@
 //   node scripts/igdb.mjs populares 5000   -> os N jogos mais avaliados, do início
 //   node scripts/igdb.mjs recentes         -> só os lançamentos dos últimos 60 dias
 //   node scripts/igdb.mjs recategorizar 20000 -> refaz a categoria dos jogos vindos do IGDB com as regras atuais
+//   node scripts/igdb.mjs tempos 5000        -> completa o tempo para zerar (game_time_to_beats) de até N jogos sem tempo
 // Variáveis: IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, SUPABASE_URL, SUPABASE_SERVICE_KEY
-import { igdb, CAMPOS, FILTRO_BASE, paraLinha, supabaseRest } from '../lib/igdb.mjs';
+import { igdb, CAMPOS, FILTRO_BASE, paraLinha, temposParaLinha, supabaseRest } from '../lib/igdb.mjs';
 
 const gh = !!process.env.GITHUB_ACTIONS;
 const falhar = (m) => { console.error(gh ? `::error::${m}` : m); process.exit(1); };
@@ -28,7 +29,10 @@ const cfg = Object.fromEntries((await api('settings?select=key,value')).map((s) 
 // Jogos que já existem (para não duplicar e só completar o que falta)
 const existentes = [];
 for (let de = 0; ; de += 1000) {
-  const lote = await api(`games?select=id,slug,igdb_id,steam_appid,cover_url,description_lang,category_id,category_ids,release_year,store_ps,store_xbox,store_steam,store_nintendo,platforms,videos,screenshots,igdb_rating_count&order=id&limit=1000&offset=${de}`);
+  const base = 'id,slug,igdb_id,steam_appid,cover_url,description_lang,category_id,category_ids,release_year,store_ps,store_xbox,store_steam,store_nintendo,platforms,videos,screenshots,igdb_rating_count';
+  // Colunas de tempo só existem depois da migração 20261218_11; sem ela, segue sem tempos
+  const lote = await api(`games?select=${base},tempo_direto_seg,tempo_normal_seg,tempo_votos&order=id&limit=1000&offset=${de}`)
+    .catch(() => api(`games?select=${base}&order=id&limit=1000&offset=${de}`));
   existentes.push(...lote);
   if (lote.length < 1000) break;
 }
@@ -94,7 +98,34 @@ const POPULARES = `${FILTRO_BASE} & total_rating_count > 5`;
 const RECENTES = `${FILTRO_BASE} & first_release_date > ${agora - 60 * 86400} & first_release_date < ${agora} & (hypes > 3 | total_rating_count > 0)`;
 let proximoOffset = Number(cfg.igdb_offset) || 0;
 
-if (modo === 'recategorizar') {
+// Backfill do tempo para zerar: jogos com igdb_id e sem tempo, do mais popular para o menos.
+// Sem registro no IGDB, grava tempo_votos = -1 para não consultar de novo toda vez.
+async function completarTempos(quantidade) {
+  const pendentes = existentes.filter((g) => g.id && g.igdb_id && !g.tempo_normal_seg && !g.tempo_direto_seg && g.tempo_votos !== -1)
+    .sort((a, b) => (b.igdb_rating_count || 0) - (a.igdb_rating_count || 0)).slice(0, quantidade);
+  let comTempo = 0;
+  for (let i = 0; i < pendentes.length; i += 100) {
+    const lote = pendentes.slice(i, i + 100);
+    const tempos = await igdb('game_time_to_beats',
+      `fields game_id,hastily,normally,completely,count; where game_id = (${lote.map((g) => Number(g.igdb_id)).join(',')}); limit 100;`, cred);
+    const porJogo = new Map(tempos.map((t) => [Number(t.game_id), t]));
+    for (const g of lote) {
+      const t = porJogo.get(Number(g.igdb_id));
+      const patch = t ? temposParaLinha(t) : { tempo_votos: -1 };
+      if (t && (patch.tempo_normal_seg || patch.tempo_direto_seg)) comTempo++;
+      await api(`games?id=eq.${g.id}`, { method: 'PATCH', body: patch });
+    }
+    console.log(`  tempos: ${Math.min(i + 100, pendentes.length)}/${pendentes.length} consultados, ${comTempo} com tempo`);
+    await espera(300);
+  }
+  return { consultados: pendentes.length, comTempo };
+}
+
+if (modo === 'tempos') {
+  const r = await completarTempos(qtd);
+  aviso(`IGDB (tempos): ${r.consultados} jogos consultados, ${r.comTempo} ganharam tempo para zerar.`);
+  process.exit(0);
+} else if (modo === 'recategorizar') {
   await importar(POPULARES, 'total_rating_count desc', 0, qtd);
 } else if (modo === 'populares') {
   await importar(POPULARES, 'total_rating_count desc', 0, qtd);
