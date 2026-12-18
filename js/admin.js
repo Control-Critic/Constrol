@@ -418,6 +418,10 @@ async function metricas() {
       <br><span class="muted" style="font-size:.82rem">Base: login diário registrado. "—" = ainda não há gente suficiente com esse tempo de conta.</span></p>
     <h2>Uso por funcionalidade (7 dias)</h2>
     <p>${Object.entries(uso).map(([k, n]) => `<span class="tag">${esc(k)}: ${n}</span>`).join(' ')} ${ev.grupo_criado ? `<span class="tag">grupos criados (evento): ${ev.grupo_criado}</span>` : ''} ${ev.call_entrou ? `<span class="tag">entradas em call: ${ev.call_entrou}</span>` : ''} ${ev.instalou_app ? `<span class="tag">instalações do app: ${ev.instalou_app}</span>` : ''}</p>
+    <h2>Tráfego: páginas e origens (${dias} dias)</h2>
+    <p>${Object.entries(ev).filter(([k]) => k.startsWith('pagina_')).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="tag">${esc(k.replace('pagina_', ''))}: ${n}</span>`).join(' ') || 'Sem dados ainda (contadores novos).'}</p>
+    <p>${Object.entries(ev).filter(([k]) => k.startsWith('origem_')).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="tag">veio de ${esc(k.replace('origem_', ''))}: ${n}</span>`).join(' ')}</p>
+    <p>Clipes: ligaram o Clipar <strong>${ev.clipes_ligou || 0}</strong> · salvaram <strong>${ev.clipe_salvo || 0}</strong> · postaram <strong>${ev.clipe_postado || 0}</strong></p>
     <h2>Erros por página (${dias} dias)</h2>
     <p>${Object.entries(m.erros_por_pagina || {}).map(([p, n]) => `<span class="tag">${esc(p)}: ${n}</span>`).join(' ') || 'Nenhum erro registrado. 🎉'}</p>
     <p class="muted" style="font-size:.82rem;margin-top:14px">Privacidade: só contadores agregados. Nenhum id, nome, IP ou página com parâmetros é registrado para métricas; navegadores com "Não rastrear" não entram na contagem.</p>`;
