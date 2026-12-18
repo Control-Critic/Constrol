@@ -17,7 +17,10 @@
   - concluiu as boas-vindas;
   - criou grupo;
   - entrou em call;
-  - instalou o app.
+  - instalou o app;
+  - ligou o Clipar, salvou clipe, postou clipe;
+  - página pública visitada (`pagina_*`, sem parâmetros);
+  - origem da visita do dia (`origem_*`: instagram, google, discord, whatsapp, youtube, tiktok, outra, direta).
 - **Nada disso é registrado:**
   - usuário;
   - IP;
