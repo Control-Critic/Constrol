@@ -64,9 +64,18 @@ async function tokenInstagram() {
       await api('app_secrets?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates',
         body: [{ key: 'instagram_token', value: { token, renovado_em: new Date().toISOString() }, updated_at: new Date().toISOString() }] });
       log('Token do Instagram renovado (vale por mais 60 dias).');
-    } else if (!salvo) {
-      log(`Aviso: não deu para renovar o token agora (${d.error?.message || r.status}). Seguindo com o atual.`);
-    } else falhar(`O token do Instagram expirou ou foi revogado (${d.error?.message || r.status}). Gere outro e atualize IG_TOKEN (LEIA-ME, passo 4).`);
+    } else {
+      // Não derruba o robô: o token atual pode ainda estar válido (vale 60 dias).
+      // Se houver um IG_TOKEN diferente nos segredos, ele vira a reserva — assim
+      // atualizar o segredo no GitHub basta para recuperar um token expirado.
+      const reserva = env('IG_TOKEN');
+      if (reserva && reserva !== token) {
+        log(`Aviso: renovação do token falhou (${d.error?.message || r.status}). Tentando o IG_TOKEN dos segredos.`);
+        token = reserva;
+      } else {
+        log(`Aviso: não deu para renovar o token agora (${d.error?.message || r.status}). Seguindo com o atual; se ele tiver expirado, a publicação vai acusar.`);
+      }
+    }
   }
   return (tokenCache = token);
 }
@@ -83,7 +92,7 @@ async function ig(caminho, params, token, metodo = 'POST') {
   return d;
 }
 // Limite de publicação ou de chamadas: registra e pula, sem quebrar o robô
-const ehLimite = (e) => [4, 9, 17, 32, 613].includes(e?.codigo) || e?.sub === 2207042 || /limit|limite|too many/i.test(e?.message || '');
+const ehLimite = (e) => [4, 9, 17, 32, 613].includes(e?.codigo) || [2207042, 2207051, 2207050].includes(e?.sub) || /limit|limite|too many|blocked|bloquead|restricted|restrit|spam/i.test(e?.message || '');
 class LimiteAtingido extends Error {}
 async function conferirCota(token) {
   try {
