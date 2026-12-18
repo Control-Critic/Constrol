@@ -4,7 +4,7 @@
 //   POST /.netlify/functions/push?teste=1 (usuário logado) -> diagnóstico: confere a configuração e manda um teste para os aparelhos dele
 // Variáveis no Netlify: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...), PUSH_SECRET,
 // SUPABASE_URL, SUPABASE_SERVICE_KEY. O banco chama o POST com o cabeçalho x-push-secret.
-import webpush from 'web-push';
+import { setVapidDetails, sendNotification } from 'web-push';
 import { supabaseRest, usuarioLogado } from '../../lib/igdb.mjs';
 import { metodo, limitar, lerJson, falhaSegura, segredoIgual, registrarErro, mesmaOrigem, erro } from '../../lib/http.mjs';
 
@@ -30,7 +30,7 @@ export default async (req) => {
 };
 
 async function enviar(user_id, { title, body, link, type }) {
-  webpush.setVapidDetails(env('VAPID_SUBJECT') || 'mailto:contato@controlcritic.app', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
+  setVapidDetails(env('VAPID_SUBJECT') || 'mailto:contato@controlcritic.app', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
   const api = supabaseRest(env('SUPABASE_URL'), env('SUPABASE_SERVICE_KEY'));
   const subs = await api(`push_subscriptions?select=endpoint,p256dh,auth&user_id=eq.${user_id}`);
   const payload = JSON.stringify({ title: String(title || 'Control Critic').slice(0, 120), body: String(body || '').slice(0, 200), link: /^[a-z]+\.html[\w?=&#.%-]*$/i.test(link || '') ? link : 'notificacoes.html', type });
@@ -38,7 +38,7 @@ async function enviar(user_id, { title, body, link, type }) {
   const erros = [];
   await Promise.all(subs.map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: type === 'call' ? 'high' : 'normal' });
+      await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: type === 'call' ? 'high' : 'normal' });
       enviados++;
     } catch (e) {
       erros.push({ status: e.statusCode || null, servico: new URL(s.endpoint).host });
