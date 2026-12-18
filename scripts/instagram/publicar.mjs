@@ -135,11 +135,12 @@ export async function montarReel(imagens, musica) {
   const dir = join(tmpdir(), `reel-${Date.now()}`); mkdirSync(dir, { recursive: true });
   const quadros = [];
   for (const [i, im] of imagens.slice(0, 6).entries()) { const f = join(dir, `q${i}.jpg`); writeFileSync(f, await arteStory(im.jpeg, chamadaDe(im.nome), 'Salve e mande para um amigo')); quadros.push(f); }
-  const n0 = quadros.length, dur = n0 === 1 ? 7 : n0 === 2 ? 5 : 3.5, trans = 0.5, fps = 30, n = n0, total = n * dur - (n - 1) * trans, saida = join(dir, 'reel.mp4');
-  const quadrosPorArte = Math.round(dur * fps);
-  let filtro = quadros.map((_, i) => `[${i}:v]scale=1296:2304,zoompan=z='min(zoom+0.0007,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${quadrosPorArte}:s=1080x1920:fps=${fps},setsar=1,format=yuv420p[z${i}];`).join('');
-  let anterior = '[z0]';
-  for (let i = 1; i < n; i++) { const rot = i === n - 1 ? '[v]' : `[x${i}]`; filtro += `${anterior}[z${i}]xfade=transition=fade:duration=${trans}:offset=${(i * (dur - trans)).toFixed(2)}${rot};`; anterior = rot; }
+  const n0 = quadros.length, durPadrao = n0 === 1 ? 7 : n0 === 2 ? 5 : 3.5, trans = 0.5, fps = 30, n = n0, saida = join(dir, 'reel.mp4');
+  const durs = imagens.slice(0, 6).map((im) => im.dur || durPadrao);
+  const total = durs.reduce((a, b) => a + b, 0) - (n - 1) * trans;
+  let filtro = quadros.map((_, i) => `[${i}:v]scale=1296:2304,zoompan=z='min(zoom+0.0007,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${Math.round(durs[i] * fps)}:s=1080x1920:fps=${fps},setsar=1,format=yuv420p[z${i}];`).join('');
+  let anterior = '[z0]', acumulado = 0;
+  for (let i = 1; i < n; i++) { acumulado += durs[i - 1] - trans; const rot = i === n - 1 ? '[v]' : `[x${i}]`; filtro += `${anterior}[z${i}]xfade=transition=fade:duration=${trans}:offset=${acumulado.toFixed(2)}${rot};`; anterior = rot; }
   if (n === 1) filtro += '[z0]null[v];';
   execFileSync('ffmpeg', ['-y', ...quadros.flatMap((q) => ['-i', q]), '-i', musica, '-filter_complex', `${filtro}[${n}:a]afade=t=out:st=${Math.max(0, total - 2.5)}:d=2.5[a]`,
     '-map', '[v]', '-map', '[a]', '-t', String(total), '-r', String(fps), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', '23',
@@ -176,7 +177,7 @@ async function salvarTeste(conteudo, pasta, comReels) {
   conteudo.imagens.forEach((im, i) => writeFileSync(join(dir, `${String(i + 1).padStart(2, '0')}-${im.nome}.jpg`), im.jpeg));
   writeFileSync(join(dir, 'story.jpg'), await arteStory(conteudo.imagens[0].jpeg, chamadaDe(conteudo.imagens[0].nome)));
   writeFileSync(join(dir, 'legenda.txt'), conteudo.legenda);
-  if (comReels) writeFileSync(join(dir, 'reel.mp4'), await montarReel(conteudo.imagens, sortearMusica()));
+  if (comReels) writeFileSync(join(dir, 'reel.mp4'), await montarReel(conteudo.quadrosReel || conteudo.imagens, sortearMusica()));
 }
 
 // Publica: 1 imagem = post simples; várias = carrossel (até 10); comReels = vídeo
@@ -187,22 +188,34 @@ async function publicarNoInstagram(conteudo, comReels) {
   const { imagens, legenda } = conteudo;
   let container;
   if (comReels) {
-    const url = await hospedar(await montarReel(imagens, sortearMusica()), 'reel', 'video/mp4', 'mp4');
+    const url = await hospedar(await montarReel(conteudo.quadrosReel || imagens, sortearMusica()), 'reel', 'video/mp4', 'mp4');
     container = (await ig(`${usuario}/media`, { media_type: 'REELS', video_url: url, caption: legenda, share_to_feed: 'true' }, token)).id;
     await aguardarPronto(container, token, 100);   // vídeo demora mais (até ~5 min)
   } else {
     const urls = [];
     for (const im of imagens.slice(0, 10)) urls.push(await hospedar(im.jpeg, im.nome));
-    if (urls.length === 1) container = (await ig(`${usuario}/media`, { image_url: urls[0], caption: legenda }, token)).id;
+    const alt = String(conteudo.alt || legenda.split('\n')[0] || '').slice(0, 900);
+    if (urls.length === 1) container = (await ig(`${usuario}/media`, { image_url: urls[0], caption: legenda, alt_text: alt }, token)).id;
     else {
       const filhos = [];
       for (const u of urls) filhos.push((await ig(`${usuario}/media`, { image_url: u, is_carousel_item: 'true' }, token)).id);
       for (const f of filhos) await aguardarPronto(f, token);
-      container = (await ig(`${usuario}/media`, { media_type: 'CAROUSEL', children: filhos.join(','), caption: legenda }, token)).id;
+      container = (await ig(`${usuario}/media`, { media_type: 'CAROUSEL', children: filhos.join(','), caption: legenda, alt_text: alt }, token)).id;
     }
     await aguardarPronto(container, token);
   }
   const post = await ig(`${usuario}/media_publish`, { creation_id: container }, token);
+  // Primeiro comentário do próprio perfil: pergunta curta que abre a conversa (sem permissão, só registra)
+  const PERGUNTAS = { meme: 'Marca aquele amigo que é exatamente assim 😂', 'meme-auto': 'Marca aquele amigo que é exatamente assim 😂',
+    versus: 'A ou B? Defende sua escolha 👇', gratis: 'Já resgatou? Corre que acaba 🎁', precos: 'Qual desses você pegaria? 👇',
+    promo: 'Vale o preço? Quem já jogou conta aí 👇', 'antes-de-comprar': 'Quem já jogou: vale o preço? 👇',
+    'zerou-largou': 'ZEREI ou LARGUEI? Confessa 👇', superestimado: 'SUPER ou SUB? Sem meio-termo 👇',
+    'critica-comunidade': 'CRÍTICA ou COMUNIDADE? 👇', 'top-genero': 'Qual faltou nessa lista? 👇',
+    opiniao: 'Concorda com essas notas? 👇', noticias: 'O que você achou? 👇' };
+  const pergunta = conteudo.primeiroComentario || PERGUNTAS[conteudo.tipo];
+  if (pergunta) await ig(`${post.id}/comments`, { message: pergunta }, token)
+    .then(() => log('Primeiro comentário publicado.'))
+    .catch((e) => aviso(`Post saiu, mas o primeiro comentário falhou: ${e.message}`));
   const info = await ig(post.id, { fields: 'permalink' }, token, 'GET').catch(() => ({}));
   await publicarStory(imagens[0].jpeg, imagens[0].nome, token);
   return { id: post.id, url: info.permalink || null };
