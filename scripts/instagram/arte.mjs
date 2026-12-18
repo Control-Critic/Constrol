@@ -163,7 +163,9 @@ export async function arteMeme({ imagem, autor }) {
   const r = await fetch(imagem, { signal: AbortSignal.timeout(20000), headers: { 'User-Agent': 'ControlCriticBot/1.0' } });
   if (!r.ok) throw new Error(`Não consegui baixar o meme (${r.status}).`);
   const AW = W - 96, AH = H - 360;
-  const { data, info } = await sharp(Buffer.from(await r.arrayBuffer()), { animated: false }).resize(AW, AH, { fit: 'inside' }).jpeg({ quality: 92 }).toBuffer({ resolveWithObject: true });
+  // Sem ampliar além do tamanho original: meme pequeno esticado saía pixelado ("zoado").
+  // Imagem menor que a moldura entra no tamanho dela, sobre o fundo da arte.
+  const { data, info } = await sharp(Buffer.from(await r.arrayBuffer()), { animated: false }).resize(AW, AH, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toBuffer({ resolveWithObject: true });
   const x = (W - info.width) / 2, y = 190 + (AH - info.height) / 2;
   const conteudo = `
     ${etiqueta('MEME')}
@@ -374,6 +376,21 @@ export async function arteResultado({ a, b, va, vb }) {
   return renderizar(base(conteudo, null));
 }
 
+
+// Mascote do meme com sombra (descola do fundo) e opção de espelhar/zoom para a "reação" da piada
+const mascoteMeme = (skin, x, y, w, h, { espelhar = false, opacidade = 1 } = {}) => {
+  const img = mascote(skin, 'meme');
+  const cx = x + w / 2;
+  const tr = espelhar ? ` transform="translate(${2 * cx} 0) scale(-1 1)"` : '';
+  return `<ellipse cx="${cx}" cy="${y + h - 8}" rx="${w * 0.34}" ry="26" fill="#000" opacity="0.45"/>
+  <image href="${img}" x="${x}" y="${y}" width="${w}" height="${h}" opacity="${opacidade}" preserveAspectRatio="xMidYMid meet"${tr}/>`;
+};
+// Raios sutis atrás do mascote: quebra o fundo vazio sem competir com o texto
+const raiosMeme = (cx, cy) => Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI) / 6, r1 = 240, r2 = 640;
+  return `<line x1="${cx + r1 * Math.cos(a)}" y1="${cy + r1 * Math.sin(a)}" x2="${cx + r2 * Math.cos(a)}" y2="${cy + r2 * Math.sin(a)}" stroke="${AMARELO}" stroke-width="34" opacity="0.05"/>`;
+}).join('');
+
 // Meme original do Control Critic: texto em cima, o Adelino (com a skin do tema) no meio, a "resposta" embaixo.
 // Quando o meme fala de um jogo, a capa do catálogo aparece ao lado do Adelino.
 export async function arteMemeAuto({ topo, baixo, skin = 'meme', capaUrl = null, layout = 0 }) {
@@ -384,14 +401,18 @@ export async function arteMemeAuto({ topo, baixo, skin = 'meme', capaUrl = null,
   const yBaixo = H - 120 - t2.linhas.length * t2.tam * 1.08;
   const yMeio = 200 + t1.altura + 20, altMeio = Math.max(260, yBaixo - yMeio - 40);
   const meio = img
-    ? `${cartaoCapa(img, 90, yMeio + (altMeio - 400) / 2, 300, 400, 'cmm')}<image href="${mascote(skin, 'meme')}" x="430" y="${yMeio}" width="560" height="${altMeio}" preserveAspectRatio="xMidYMid meet"/>`
-    : `<image href="${mascote(skin, 'meme')}" x="${(W - 700) / 2}" y="${yMeio}" width="700" height="${altMeio}" preserveAspectRatio="xMidYMid meet"/>`;
+    ? `${cartaoCapa(img, 70, yMeio + (altMeio - 400) / 2, 300, 400, 'cmm')}${mascoteMeme(skin, 400, yMeio - 10, 620, altMeio + 20)}`
+    : mascoteMeme(skin, (W - 780) / 2, yMeio - 10, 780, altMeio + 20);
+  const altCaixa = t2.linhas.length * t2.tam * 1.08 + 44;
   const conteudo = `
+    ${raiosMeme(W / 2, yMeio + altMeio / 2)}
     ${etiqueta('MEME')}
     ${t1.svg}
     ${meio}
-    <rect x="56" y="${yBaixo - 30}" width="${W - 112}" height="6" rx="3" fill="${AMARELO}" opacity="0.6"/>
-    ${t2.linhas.map((l, i) => `<text x="${W / 2}" y="${yBaixo + t2.tam * (i + 0.9) * 1.08}" text-anchor="middle" font-family="Anton" font-size="${t2.tam}" fill="${AMARELO}">${esc(l)}</text>`).join('')}`;
+    <g transform="rotate(-1.2 ${W / 2} ${yBaixo + altCaixa / 2})">
+      <rect x="46" y="${yBaixo - 22}" width="${W - 92}" height="${altCaixa}" rx="22" fill="${AMARELO}"/>
+      ${t2.linhas.map((l, i) => `<text x="${W / 2}" y="${yBaixo + t2.tam * (i + 0.9) * 1.08}" text-anchor="middle" font-family="Anton" font-size="${t2.tam}" fill="${PRETO}">${esc(l)}</text>`).join('')}
+    </g>`;
   return renderizar(base(conteudo, null));
 }
 
@@ -399,18 +420,18 @@ export async function arteMemeAuto({ topo, baixo, skin = 'meme', capaUrl = null,
 // diferente, como as tirinhas "antes / depois"
 async function memePaineis({ topo, baixo, skin, capaUrl }) {
   const img = capaUrl ? await capa(capaUrl, 210, 280) : null;
-  const painel = (y, texto, sk, cor, fundoCor) => {
-    const t = ajustarTitulo(texto, 560, 4, [64, 56, 48, 42]);
+  const painel = (y, texto, sk, cor, fundoCor, destaque = false) => {
+    const t = ajustarTitulo(texto, 540, 4, [66, 58, 50, 44]);
     const alt = t.linhas.length * t.tam * 1.1, y0 = y + (500 - alt) / 2;
-    return `<rect x="40" y="${y}" width="${W - 80}" height="500" rx="26" fill="${fundoCor}" stroke="#2c2c34"/>
-      <image href="${mascote(sk, 'meme')}" x="60" y="${y + 40}" width="380" height="420" preserveAspectRatio="xMidYMid meet"/>
-      ${t.linhas.map((l, i) => `<text x="${W - 80}" y="${y0 + t.tam * (i + 0.9) * 1.1}" text-anchor="end" font-family="Anton" font-size="${t.tam}" fill="${cor}">${esc(l)}</text>`).join('')}`;
+    return `<rect x="40" y="${y}" width="${W - 80}" height="500" rx="26" fill="${fundoCor}" stroke="${destaque ? AMARELO : '#2c2c34'}" stroke-width="${destaque ? 5 : 2}"/>
+      ${mascoteMeme(sk, 36, y + 26, 440, 448, { espelhar: destaque, opacidade: destaque ? 1 : 0.82 })}
+      ${t.linhas.map((l, i) => `<text x="${W - 76}" y="${y0 + t.tam * (i + 0.9) * 1.1}" text-anchor="end" font-family="Anton" font-size="${t.tam}" fill="${cor}">${esc(l)}</text>`).join('')}`;
   };
   const outra = ['meme', 'enquete', 'urgente', 'luta', 'fps', 'rpg'].find((x) => x !== skin);
   const conteudo = `
     ${etiqueta('MEME')}
-    ${painel(170, topo, outra, '#FFFFFF', '#141418')}
-    ${painel(700, baixo, skin, AMARELO, '#1d1a0e')}
-    ${img ? cartaoCapa(img, W - 290, 1000 - 140, 210, 280, 'cmp') : ''}`;
+    ${painel(170, topo, outra, '#c9c9d1', '#101014')}
+    ${painel(700, baixo, skin, AMARELO, '#211c0c', true)}
+    ${img ? cartaoCapa(img, 56, 1216 - 280, 150, 200, 'cmp') : ''}`;
   return renderizar(base(conteudo, null));
 }
