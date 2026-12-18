@@ -100,6 +100,25 @@ export async function antesDeComprar(ctx) {
       convite: 'Já jogou? Conta nos comentários se vale o preço.', chamada: escolherChamada('jogo'), tags }) };
 }
 
+
+// Jogo grátis hoje: o formato mais compartilhável que existe. Só entra oferta com preço zero de verdade.
+export async function gratis(ctx) {
+  const agora = new Date().toISOString();
+  const deals = await ctx.api(`deals?select=game_id,store,price_cents,original_cents,discount_pct,ends_at,games!inner(${JOGO_COLS})&price_cents=eq.0&games.cover_url=not.is.null&updated_at=gte.${diasAtras(2)}&or=(ends_at.is.null,ends_at.gt.${agora})&order=discount_pct.desc&limit=40`)
+    .catch(() => []);
+  const vistos = new Set();
+  const l = deals.filter((d) => d.games && !vistos.has(d.game_id) && !ctx.evitarJogos.has(d.game_id) && vistos.add(d.game_id)).slice(0, 4);
+  if (!l.length) return null;
+  const total = l.length + 2;
+  const imagens = [{ jpeg: await arteCapaLista({ etiqueta: 'DE GRAÇA HOJE', linha1: 'Jogo grátis', destaque: 'para resgatar', subtitulo: 'Preço zero nas lojas. Resgata antes que acabe e fica seu para sempre.', tema: 'promocao' }), nome: 'gratis-capa' }];
+  for (const [i, d] of l.entries()) imagens.push({ jpeg: await artePreco({ jogo: d.games.title, capaUrl: d.games.cover_url, original: d.original_cents ? brl(d.original_cents) : '', preco: 'GRÁTIS', desconto: 100, loja: NOME_LOJA[d.store] || d.store, fim: d.ends_at ? `Resgate até ${dataCurta(d.ends_at)}` : '', numero: i + 2, total, tema: d.games.categories?.slug }), nome: `gratis-${d.game_id}` });
+  const tags = hashtags({ jogos: l.slice(0, 2).map((d) => d.games.title), lojas: l.map((d) => d.store), extras: ['#jogogratis', '#promocaodejogos'] });
+  return { tipo: 'gratis', imagens: await comChamada(imagens, ['Jogos grátis e promoções', 'atualizados todo dia', 'no site']), tags, game_ids: l.map((d) => d.game_id),
+    legenda: montarLegenda({ gancho: `DE GRAÇA hoje: ${l.map((d) => d.games.title).join(', ')} 🎁`,
+      contexto: [l.map((d) => `• ${d.games.title}: grátis na ${NOME_LOJA[d.store] || d.store}${d.ends_at ? ` até ${dataCurta(d.ends_at)}` : ''}`).join('\n'), 'Resgata agora: depois que acaba, volta ao preço normal.'],
+      convite: 'Marca aquele amigo que nunca recusa um jogo grátis.', chamada: escolherChamada('promo'), tags }) };
+}
+
 // ---------- Meio do dia: opinião e comentário ----------
 export async function meme(ctx) {
   const ms = await ctx.api('posts?select=id,body,image_url,profiles!posts_user_id_fkey(username)&ig_ok=eq.true&ig_aprovado=eq.true&instagram_at=is.null&status=eq.published&image_url=not.is.null&order=created_at.asc&limit=3');
@@ -130,8 +149,14 @@ export async function memeAuto(ctx) {
   if (!e) return null;
   const d = e.m.usa ? dados[e.m.usa] : null;
   const tags = hashtags({ jogos: d ? [d.jogo] : [], plataformas: d?.plats || [], extras: ['#memesgamer', '#humorgamer'] });
+  const layout = Math.floor(Date.now() / 864e5) % 2;
+  const arte = { topo: e.topo, baixo: e.baixo, skin: e.m.skin, capaUrl: d?.capa, layout };
+  const cheia = await arteMemeAuto(arte);
+  // Reels em dois tempos: primeiro só a situação (suspense), depois a punchline — segura quem está rolando
+  const suspense = await arteMemeAuto({ ...arte, revelar: false });
   return { tipo: 'meme-auto', game_ids: d ? [d.id] : [], refs: [`memeauto:${e.m.id}`], tags,
-    imagens: [{ jpeg: await arteMemeAuto({ topo: e.topo, baixo: e.baixo, skin: e.m.skin, capaUrl: d?.capa, layout: Math.floor(Date.now() / 864e5) % 2 }), nome: `meme-auto-${e.m.id}` }],
+    imagens: [{ jpeg: cheia, nome: `meme-auto-${e.m.id}` }],
+    quadrosReel: [{ jpeg: suspense, nome: 'meme-suspense', dur: 2.4 }, { jpeg: cheia, nome: `meme-auto-${e.m.id}`, dur: 4.6 }],
     legenda: montarLegenda({ gancho: `${e.topo} 😂`, contexto: [e.m.usa === 'promo' ? `(E a promoção é real: ${d.jogo} por ${d.preco} na ${d.loja}.)` : null, 'Meme original do Control Critic.'],
       convite: 'Marca aquele amigo que é exatamente assim.', chamada: escolherChamada('meme'), tags }) };
 }
@@ -311,6 +336,6 @@ export async function noticias(ctx, { ids = null, urgente = false } = {}) {
 }
 
 export const FORMATOS = {
-  precos, promo, 'antes-de-comprar': antesDeComprar, meme, 'meme-auto': memeAuto, versus, 'versus-resultado': versusResultado,
+  precos, promo, gratis, 'antes-de-comprar': antesDeComprar, meme, 'meme-auto': memeAuto, versus, 'versus-resultado': versusResultado,
   'critica-comunidade': criticaComunidade, superestimado, 'zerou-largou': zerouLargou, 'top-genero': topGenero, opiniao, noticias,
 };
