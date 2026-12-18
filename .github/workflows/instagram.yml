@@ -22,7 +22,7 @@ on:
       formato:
         description: 'Forçar um formato (vazio = rotação automática)'
         type: choice
-        options: ['', precos, promo, antes-de-comprar, meme, versus, versus-resultado, critica-comunidade, superestimado, zerou-largou, top-genero, opiniao, noticias]
+        options: ['', gratis, precos, promo, antes-de-comprar, meme, meme-auto, versus, versus-resultado, critica-comunidade, superestimado, zerou-largou, top-genero, opiniao, noticias]
         default: ''
       so_se_faltar:
         description: 'Só publicar se o post deste horário ainda não saiu hoje (usado pelo relógio da Netlify)'
