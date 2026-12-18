@@ -422,6 +422,7 @@ async function metricas() {
     <p>${Object.entries(ev).filter(([k]) => k.startsWith('pagina_')).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="tag">${esc(k.replace('pagina_', ''))}: ${n}</span>`).join(' ') || 'Sem dados ainda (contadores novos).'}</p>
     <p>${Object.entries(ev).filter(([k]) => k.startsWith('origem_')).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="tag">veio de ${esc(k.replace('origem_', ''))}: ${n}</span>`).join(' ')}</p>
     <p>Clipes: ligaram o Clipar <strong>${ev.clipes_ligou || 0}</strong> · salvaram <strong>${ev.clipe_salvo || 0}</strong> · postaram <strong>${ev.clipe_postado || 0}</strong></p>
+    <p>Cliques de saída por loja (${dias} dias): ${Object.entries(ev).filter(([k]) => k.startsWith('clique_loja_')).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="tag">${esc(k.replace('clique_loja_', '').replaceAll('_', ' '))}: ${n}</span>`).join(' ') || 'Sem dados ainda (requer a migração 20261218_13_cliques_loja.sql aplicada).'}</p>
     <h2>Erros por página (${dias} dias)</h2>
     <p>${Object.entries(m.erros_por_pagina || {}).map(([p, n]) => `<span class="tag">${esc(p)}: ${n}</span>`).join(' ') || 'Nenhum erro registrado. 🎉'}</p>
     <p class="muted" style="font-size:.82rem;margin-top:14px">Privacidade: só contadores agregados. Nenhum id, nome, IP ou página com parâmetros é registrado para métricas; navegadores com "Não rastrear" não entram na contagem.</p>`;

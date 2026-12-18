@@ -1,6 +1,7 @@
 import { sb, $, esc, montarLayout, configurado, param, estrelas, plural, data, urlSegura, usuario, avatar, avatarHtml, toast, falha, denunciar, traduzirNoNavegador, carrossel, imgIgdb, srcCapa, urlCdn, perfil, reportarProblema } from './app.js';
 import { COLUNAS_POST, postHtml, ligarPosts, compositorHtml, ligarCompositor, verImagem } from './posts.js';
 import { horasParaZerar, centavosPorHora, formatarPorHora, formatarHoras, seloValor } from './valor.js';
+import { linkAfiliado, seloParceiro, relLoja, eventoCliqueLoja, ordenarPorPreco } from './afiliados.js';
 
 await montarLayout();
 const main = $('#conteudo');
@@ -51,7 +52,7 @@ async function carregarPrecosLojas(g) {
   const dinheiro = (x) => Number(x.preco).toLocaleString('pt-BR', { style: 'currency', currency: x.moeda || 'BRL' });
   $('#precos-lojas').innerHTML = `<div class="cartao" style="margin-top:14px"><h2 class="h3">💸 Preço em todas as lojas</h2><div class="controles" style="gap:22px;align-items:flex-end">
     ${d.atual ? `<div><div class="nota-grande" style="font-size:1.8rem">${dinheiro(d.atual)}</div><span class="muted">melhor preço agora${d.atual.loja ? ` na ${esc(d.atual.loja)}` : ''}${d.atual.desconto ? ` (-${d.atual.desconto}%)` : ''}</span>
-      ${d.atual.url ? `<br><a class="btn pequeno" href="${urlSegura(d.atual.url)}" target="_blank" rel="noopener sponsored" style="margin-top:6px">Ver oferta</a>` : ''}</div>` : ''}
+      ${d.atual.url ? (() => { const link = linkAfiliado(d.atual.url, d.atual.loja); return `<br><a class="btn pequeno" href="${urlSegura(link.url)}" target="_blank" rel="${relLoja(link.parceiro)}" data-clique-loja="${eventoCliqueLoja(link.loja)}" style="margin-top:6px">Ver oferta</a>${seloParceiro(link.parceiro)}`; })() : ''}</div>` : ''}
     ${d.menor ? `<div><div class="nota-grande" style="font-size:1.8rem;color:var(--ok,#22c55e)">${dinheiro(d.menor)}</div><span class="muted">menor preço da história${d.menor.loja ? ` (${esc(d.menor.loja)}` : ''}${d.menor.quando ? `, ${new Date(d.menor.quando).toLocaleDateString('pt-BR')}` : ''}${d.menor.loja ? ')' : ''}</span></div>` : ''}
     ${d.atual && d.menor && Number(d.atual.preco) <= Number(d.menor.preco) ? '<p style="color:var(--ok,#22c55e);margin:0">✅ Está no menor preço da história agora!</p>' : ''}
     </div>${d.link ? `<p class="muted" style="font-size:.8rem;margin-top:8px">Dados: <a href="${urlSegura(d.link)}" target="_blank" rel="noopener noreferrer">IsThereAnyDeal</a></p>` : ''}</div>`;
@@ -135,13 +136,14 @@ async function carregar() {
           </div>`;
         })()}
         <div class="cartao"><h2 class="h3">Onde comprar</h2><div class="lojas">
-          ${LOJAS.filter(([k]) => g[k]).map(([k, ic, n]) => `<a href="${urlSegura(g[k])}" target="_blank" rel="noopener noreferrer" title="${n}"><img src="img/icones/${ic}.png" alt="${n}"></a>`).join('') || '<span class="muted">Sem links cadastrados.</span>'}
+          ${LOJAS.filter(([k]) => g[k]).map(([k, ic, n]) => { const link = linkAfiliado(g[k], n); return `<a href="${urlSegura(link.url)}" target="_blank" rel="${relLoja(link.parceiro)}" data-clique-loja="${eventoCliqueLoja(link.loja)}" title="${n}${link.parceiro ? ' (link de parceiro)' : ''}"><img src="img/icones/${ic}.png" alt="${n}"></a>`; }).join('') || '<span class="muted">Sem links cadastrados.</span>'}
         </div>
-        ${(deals || []).filter((d) => d.discount_pct > 0).map((d) => `<p style="margin-top:10px"><span class="tag amarela">-${d.discount_pct}%</span>
+        ${ordenarPorPreco((deals || []).filter((d) => d.discount_pct > 0)).map((d) => { const link = d.url ? linkAfiliado(d.url, d.store) : null; return `<p style="margin-top:10px"><span class="tag amarela">-${d.discount_pct}%</span>
           ${esc(d.store)}: ${d.price_cents != null ? `<strong>${reais(d.price_cents)}</strong>` : ''}
           ${d.original_cents ? `<s class="muted">${reais(d.original_cents)}</s>` : ''}
-          ${d.url ? ` · <a href="${urlSegura(d.url)}" target="_blank" rel="noopener noreferrer">ver oferta</a>` : ''}</p>`).join('')}
-        ${(deals || []).some((d) => d.discount_pct > 0) ? `<p class="muted" style="font-size:.78rem;margin-top:8px">Preço atualizado ${data((deals || []).reduce((m, d) => (d.updated_at > m ? d.updated_at : m), ''))}. Confira na loja antes de comprar.</p>` : ''}
+          ${link ? ` · <a href="${urlSegura(link.url)}" target="_blank" rel="${relLoja(link.parceiro)}" data-clique-loja="${eventoCliqueLoja(link.loja)}">ver oferta</a>${seloParceiro(link.parceiro)}` : ''}</p>`; }).join('')}
+        ${(deals || []).some((d) => d.discount_pct > 0) ? `<p class="muted" style="font-size:.78rem;margin-top:8px">Preço atualizado ${data((deals || []).reduce((m, d) => (d.updated_at > m ? d.updated_at : m), ''))}. Confira na loja antes de comprar.
+          Ofertas ordenadas pelo menor preço; alguns links podem ser de parceiro (<a href="transparencia.html">transparência</a>).</p>` : ''}
         </div>
         ${versoes.length ? `<div class="cartao"><h2 class="h3">🔁 Outras versões</h2>${versoes.map((v) => `<p><a href="jogo.html?slug=${encodeURIComponent(v.slug)}">${esc(v.title)}</a>
           <span class="muted">${v.release_year ? `· ${v.release_year}` : ''}${v.release_year && g.release_year ? (v.release_year > g.release_year ? ' (mais nova)' : v.release_year < g.release_year ? ' (original)' : '') : ''}</span></p>`).join('')}</div>` : ''}

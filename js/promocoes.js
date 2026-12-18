@@ -1,5 +1,6 @@
 import { sb, $, $$, esc, montarLayout, configurado, urlSegura, srcCapa } from './app.js';
 import { formatarPorHora, formatarHoras, seloValor } from './valor.js';
+import { linkAfiliado, seloParceiro, relLoja, eventoCliqueLoja } from './afiliados.js';
 
 await montarLayout();
 const main = $('#conteudo');
@@ -7,7 +8,8 @@ const POR_PAGINA = 48;
 const reais = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 main.insertAdjacentHTML('beforeend', `<h1>Promoções</h1>
-  <p class="muted">Preços da Steam de todo o catálogo atualizados automaticamente várias vezes ao dia. Ofertas de outras lojas são cadastradas pela equipe.</p>
+  <p class="muted">Preços da Steam de todo o catálogo atualizados automaticamente várias vezes ao dia. Ofertas de outras lojas são cadastradas pela equipe.
+  Alguns botões podem ser <a href="transparencia.html">links de parceiro</a>: a ordem é sempre pelo menor preço, nunca pela comissão.</p>
   <div class="form-linha" style="margin:14px 0">
     <input id="q" type="search" placeholder="Buscar jogo em promoção...">
     <label for="ordem" class="sr-only">Ordenar promoções</label><select id="ordem">
@@ -60,7 +62,7 @@ async function carregar(continuar = false) {
   // Normaliza a view para o mesmo formato dos cards
   const deals = (bruto || []).map((d) => d.games ? d : { ...d, games: { slug: d.game_slug, title: d.game_title, cover_url: d.game_cover_url } });
   if (error) { $('#lista').innerHTML = '<p class="vazio">Erro ao carregar promoções.</p>'; return; }
-  const html = deals.map((d) => `
+  const html = deals.map((d) => { const link = d.url ? linkAfiliado(d.url, d.store) : null; return `
     <div class="jogo-card">
       <a href="jogo.html?slug=${encodeURIComponent(d.games.slug)}" tabindex="-1" aria-hidden="true"><img ${srcCapa(d.games.cover_url, 480)} alt="" loading="lazy"></a>
       <div class="info">
@@ -69,9 +71,9 @@ async function carregar(continuar = false) {
         <span>${d.price_cents != null ? `<strong>${reais(d.price_cents)}</strong>` : ''} ${d.original_cents ? `<s class="muted">${reais(d.original_cents)}</s>` : ''}</span>
         ${d.centavos_por_hora ? `<span><strong>${formatarPorHora(d.centavos_por_hora)}</strong> <span class="muted">· ${formatarHoras(d.tempo_seg / 3600)} para zerar</span><br>${seloValor(d.centavos_por_hora).texto}</span>` : ''}
         ${d.ends_at ? `<span class="muted">Até ${new Date(d.ends_at).toLocaleDateString('pt-BR')}</span>` : ''}
-        ${d.url ? `<a class="btn pequeno" href="${urlSegura(d.url)}" target="_blank" rel="noopener noreferrer">Ver na loja</a>` : ''}
+        ${link ? `<span><a class="btn pequeno" href="${urlSegura(link.url)}" target="_blank" rel="${relLoja(link.parceiro)}" data-clique-loja="${eventoCliqueLoja(link.loja)}">Ver na loja</a>${seloParceiro(link.parceiro)}</span>` : ''}
       </div>
-    </div>`).join('');
+    </div>`; }).join('');
   if (continuar) $('#lista').insertAdjacentHTML('beforeend', html);
   else $('#lista').innerHTML = html || '<p class="vazio">Nenhuma promoção com esses filtros.</p>';
   $('#contagem').textContent = (count === 1 ? '1 promoção ativa' : `${(count ?? 0).toLocaleString('pt-BR')} promoções ativas`);

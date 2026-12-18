@@ -4042,7 +4042,7 @@ create policy rr_staff on public.robot_runs for select using (is_staff());
 
 create table if not exists public.metric_daily (
   dia     date not null default current_date,
-  evento  text not null check (evento in ('visita','clique_cadastro','cadastro_inicio','cadastro_enviado','onboarding_fim','grupo_criado','call_entrou','instalou_app','clipes_ligou','clipe_salvo','clipe_postado','pagina_inicio','pagina_jogos','pagina_jogo','pagina_promocoes','pagina_novidades','pagina_comunidades','pagina_comunidade','pagina_feed','pagina_perfil','pagina_lista','pagina_outra','origem_instagram','origem_google','origem_discord','origem_whatsapp','origem_youtube','origem_tiktok','origem_outra','origem_direta')),
+  evento  text not null check (evento in ('visita','clique_cadastro','cadastro_inicio','cadastro_enviado','onboarding_fim','grupo_criado','call_entrou','instalou_app','clipes_ligou','clipe_salvo','clipe_postado','pagina_inicio','pagina_jogos','pagina_jogo','pagina_promocoes','pagina_novidades','pagina_comunidades','pagina_comunidade','pagina_feed','pagina_perfil','pagina_lista','pagina_outra','origem_instagram','origem_google','origem_discord','origem_whatsapp','origem_youtube','origem_tiktok','origem_outra','origem_direta','clique_loja_nuuvem','clique_loja_amazon','clique_loja_mercado_livre','clique_loja_steam','clique_loja_playstation','clique_loja_xbox','clique_loja_nintendo','clique_loja_outra')),
   total   integer not null default 0,
   primary key (dia, evento)
 );

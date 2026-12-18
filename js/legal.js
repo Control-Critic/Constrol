@@ -181,4 +181,41 @@ const DIRETRIZES = `
 
   <p class="muted" style="margin-top:18px">Dúvidas? Fale com a gente pelo <a href="contato.html">Fale Conosco</a>.</p>`;
 
-$('#conteudo').insertAdjacentHTML('beforeend', `<article class="cartao legal" style="max-width:860px;margin:0 auto">${pagina === 'termos.html' ? TERMOS : pagina === 'diretrizes.html' ? DIRETRIZES : PRIVACIDADE}</article>`);
+const TRANSPARENCIA = `
+  <h1>Transparência</h1>
+  <p class="muted">Última atualização: 18/12/2026</p>
+  <p>O Control Critic é mantido pela comunidade e pela equipe. Para ajudar a pagar os custos do site
+  (hospedagem, domínio e ferramentas), alguns botões de loja podem ser <strong>links de parceiro</strong>,
+  também chamados de links de afiliado. Esta página explica como isso funciona — sem letra miúda.</p>
+
+  <h2>1. O que é um link de parceiro</h2>
+  <p>Quando um botão leva a uma loja parceira (por exemplo Nuuvem, Amazon ou Mercado Livre) e você compra
+  por esse link, a loja pode pagar uma <strong>comissão ao Control Critic</strong>. Esses botões são
+  identificados com o selo <span class="tag">link de parceiro</span> ao lado do botão.</p>
+
+  <h2>2. O preço não muda para você</h2>
+  <p>A comissão sai da margem da loja, <strong>não do seu bolso</strong>: o preço, os descontos, o frete e as
+  condições são os mesmos que você teria entrando direto na loja. Se um dia isso deixar de ser verdade para
+  alguma loja, a gente tira o link.</p>
+
+  <h2>3. A ordem é sempre pelo menor preço</h2>
+  <p>As ofertas são ordenadas pelo <strong>menor preço</strong> (ou pelo critério que você escolher na tela,
+  como maior desconto ou melhor R$ por hora) — <strong>nunca pela comissão</strong>. Uma loja que paga mais
+  comissão não sobe na lista por isso, e uma loja sem programa de afiliados aparece do mesmo jeito se tiver
+  o melhor preço.</p>
+
+  <h2>4. Notas e avaliações não são vendidas</h2>
+  <p>Nenhuma loja paga para melhorar nota, aparecer em ranking ou influenciar avaliações da comunidade.
+  Preços vêm das lojas e de fontes públicas e podem mudar; confira sempre o valor final na loja antes de comprar.</p>
+
+  <h2>5. O que a gente mede</h2>
+  <p>Contamos apenas o <strong>total de cliques de saída por loja</strong> (por exemplo, quantos cliques foram
+  para a Nuuvem num dia), sem saber quem clicou, em qual jogo ou para qual endereço. É o mesmo contador
+  agregado e sem rastreamento descrito na <a href="privacidade.html">Política de Privacidade</a>, e navegadores
+  com "Não rastrear" não entram na contagem.</p>
+
+  <h2>6. Dúvidas</h2>
+  <p>Achou um link sem selo que deveria ter, ou quer saber mais? Fale com a gente pelo
+  <a href="contato.html">Fale Conosco</a>.</p>`;
+
+$('#conteudo').insertAdjacentHTML('beforeend', `<article class="cartao legal" style="max-width:860px;margin:0 auto">${pagina === 'termos.html' ? TERMOS : pagina === 'diretrizes.html' ? DIRETRIZES : pagina === 'transparencia.html' ? TRANSPARENCIA : PRIVACIDADE}</article>`);

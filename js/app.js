@@ -164,6 +164,11 @@ if (UMAMI_WEBSITE_ID && !semMetricas) {
   document.head.append(um);
 }
 document.addEventListener('click', (e) => { if (e.target.closest('a[href*="modo=cadastro"]')) contarEvento('clique_cadastro'); });
+// Clique de saída para loja (botões de preço/promoção): só o total por loja, sem jogo nem URL.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-clique-loja]');
+  if (a && /^clique_loja_[a-z_]+$/.test(a.dataset.cliqueLoja || '')) contarEvento(a.dataset.cliqueLoja);
+});
 addEventListener('appinstalled', () => contarEvento('instalou_app'));
 
 // ---------- Bloqueios: quem eu bloqueei some do feed, comentários e stories ----------
@@ -230,7 +235,7 @@ export async function montarLayout() {
     </div>
     <p>© ${new Date().getFullYear()} Control Critic. Todos os direitos reservados.</p>
     <p style="font-size:.8rem;margin-top:6px">Dados de jogos: <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">IGDB.com</a> e Steam.</p>
-    <p style="font-size:.85rem;margin-top:8px"><a href="diretrizes.html">Diretrizes da comunidade</a> · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a> ·
+    <p style="font-size:.85rem;margin-top:8px"><a href="diretrizes.html">Diretrizes da comunidade</a> · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a> · <a href="transparencia.html">Transparência</a> ·
       <a href="contato.html">Contato</a> <button class="btn sec pequeno hidden" id="instalar" style="margin-left:8px">📲 Instalar app</button>
       <button class="btn sec pequeno" id="reportar" style="margin-left:8px">🐞 Reportar problema</button>
       <button class="btn sec pequeno" id="tema" style="margin-left:8px" aria-label="Alternar tema claro/escuro">${document.documentElement.dataset.tema === 'claro' ? '🌙 Tema escuro' : '☀️ Tema claro'}</button></p>`;

@@ -20,7 +20,8 @@
   - instalou o app;
   - ligou o Clipar, salvou clipe, postou clipe;
   - página pública visitada (`pagina_*`, sem parâmetros);
-  - origem da visita do dia (`origem_*`: instagram, google, discord, whatsapp, youtube, tiktok, outra, direta).
+  - origem da visita do dia (`origem_*`: instagram, google, discord, whatsapp, youtube, tiktok, outra, direta);
+  - clique de saída para loja (`clique_loja_*`: nuuvem, amazon, mercado_livre, steam, playstation, xbox, nintendo, outra — só a loja, sem jogo nem URL; requer a migração `20261218_13_cliques_loja.sql`).
 - **Nada disso é registrado:**
   - usuário;
   - IP;
