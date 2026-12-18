@@ -15,7 +15,7 @@
 // que a pessoa escolheu na tela), nunca pela comissão. Ver transparencia.html.
 
 export const AFILIADOS = {
-  nuuvem: { nome: 'Nuuvem', id: '', modelo: '' },
+  nuuvem: { nome: 'Nuuvem', id: 'wsDudtA714Y', modelo: 'https://click.linksynergy.com/deeplink?id={id}&mid=46796&murl={url}' },
   amazon: { nome: 'Amazon', id: '', modelo: '' },
   mercado_livre: { nome: 'Mercado Livre', id: '', modelo: '' },
 };

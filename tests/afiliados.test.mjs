@@ -2,14 +2,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AFILIADOS, lojaDaOferta, linkAfiliado, seloParceiro, relLoja, eventoCliqueLoja, ordenarPorPreco } from '../js/afiliados.js';
 
-test('afiliados: sem ID preenchido, link é o original e sem selo', () => {
-  assert.equal(AFILIADOS.nuuvem.id, '');
+test('afiliados: Nuuvem ativa vira link de parceiro; Amazon/ML sem ID seguem originais', () => {
+  assert.notEqual(AFILIADOS.nuuvem.id, '');
   assert.equal(AFILIADOS.amazon.id, '');
   assert.equal(AFILIADOS.mercado_livre.id, '');
   const r = linkAfiliado('https://www.nuuvem.com/br-pt/item/jogo', 'Nuuvem');
-  assert.deepEqual(r, { url: 'https://www.nuuvem.com/br-pt/item/jogo', parceiro: false, loja: 'nuuvem' });
-  assert.equal(seloParceiro(r.parceiro), '');
-  assert.equal(relLoja(r.parceiro), 'noopener noreferrer');
+  assert.equal(r.parceiro, true);
+  assert.equal(r.loja, 'nuuvem');
+  assert.equal(r.url, 'https://click.linksynergy.com/deeplink?id=' + AFILIADOS.nuuvem.id + '&mid=46796&murl=' + encodeURIComponent('https://www.nuuvem.com/br-pt/item/jogo'));
+  assert.match(seloParceiro(r.parceiro), /link de parceiro/);
+  assert.equal(relLoja(r.parceiro), 'noopener sponsored');
+  const am = linkAfiliado('https://www.amazon.com.br/dp/B000', 'Amazon');
+  assert.deepEqual(am, { url: 'https://www.amazon.com.br/dp/B000', parceiro: false, loja: 'amazon' });
+  assert.equal(seloParceiro(am.parceiro), '');
+  assert.equal(relLoja(am.parceiro), 'noopener noreferrer');
 });
 
 test('afiliados: reconhece loja por nome e por host', () => {
