@@ -131,6 +131,25 @@ export const MEMES = [
   { id: 'conquista-site', topo: 'Ganhei uma conquista no Control Critic', baixo: 'Eu mostrando o perfil para todo mundo:', skin: 'meme' },
   { id: 'avaliacao-longa', topo: 'Eu: "vou escrever uma avaliação rapidinho"', baixo: 'A avaliação: 3 parágrafos e um desabafo', skin: 'resumo' },
   { id: 'versus-amigo', topo: 'Enquete: "qual você prefere?"', baixo: 'Eu e meu amigo brigando nos comentários:', skin: 'luta' },
+  // ---------- Piadas novas (dez/2026): situação específica + número absurdo ----------
+  { id: 'save-antes-boss', topo: 'Eu salvando 30 vezes antes do chefe', baixo: 'Eu morrendo em 4 segundos mesmo assim', skin: 'luta' },
+  { id: 'tutorial-pulado-2', topo: 'O jogo: "aperte X para esquivar"', baixo: 'Eu, 40 horas depois: "dava pra esquivar?!"', skin: 'meme' },
+  { id: 'loot-lixo', topo: 'Abri o baú lendário', baixo: 'Veio: 3 moedas e uma bota furada', skin: 'rpg' },
+  { id: 'amigo-some', topo: 'Amigo: "voltei, só fui pegar água"', baixo: 'Ele, 47 minutos depois:', skin: 'enquete' },
+  { id: 'rankeada-culpa', topo: 'Perdemos a ranqueada', baixo: 'Eu, 2/17: "o time não ajudou"', skin: 'fps' },
+  { id: 'promo-dois', topo: 'Eu: "só vou olhar a promoção"', baixo: 'Eu, 20 minutos depois, com 6 jogos no carrinho', skin: 'promocao' },
+  { id: 'jogo-500h', topo: '"Esse jogo tem 500 horas de conteúdo"', baixo: 'Eu: "pouco, tem DLC?"', skin: 'rpg' },
+  { id: 'npc-nome', topo: 'NPC com nome e história própria', baixo: 'Eu: "esse aí vai morrer, certeza"', skin: 'rpg' },
+  { id: 'controle-parede', topo: 'Eu perdendo para o chefe pela 20ª vez', baixo: 'O controle olhando pra parede:', skin: 'luta' },
+  { id: 'internet-caiu-boss', topo: 'Chefe com 1% de vida', baixo: 'Minha internet: "vou cair agora"', skin: 'urgente' },
+  { id: 'criar-personagem-3', topo: '2 horas criando o personagem', baixo: 'Eu jogando de capacete e armadura fechada', skin: 'rpg' },
+  { id: 'grupo-whats', topo: '"Bora jogar hoje às 20h?"', baixo: 'O grupo às 23h: "e aí, vai rolar?"', skin: 'enquete' },
+  { id: 'nota-zero', topo: 'A crítica deu 40/100', baixo: 'Eu, que paguei preço cheio: "é subestimado"', skin: 'enquete' },
+  { id: 'final-secreto', topo: 'Zerei o jogo', baixo: 'O jogo: "você fez 12% do conteúdo"', skin: 'resumo' },
+  { id: 'pc-montado', topo: 'Montei o PC gamer dos sonhos', baixo: 'Eu jogando jogo de 2007 no emulador', skin: 'meme' },
+  { id: 'dificuldade-paz', topo: 'Eu colocando na dificuldade mais fácil', baixo: 'Eu morrendo no primeiro inimigo:', skin: 'luta' },
+  { id: 'spoiler-amigo', topo: 'Amigo: "não vou dar spoiler, mas..."', baixo: 'Ele, 10 segundos depois, contando o final', skin: 'urgente' },
+  { id: 'biblioteca-culpa', topo: 'Minha biblioteca: 412 jogos', baixo: 'Eu abrindo o mesmo jogo de sempre:', skin: 'resumo' },
 ];
 
 // Troca {jogo}, {preco}... pelos dados. Sem um dado necessário, devolve null (o meme não serve agora).
