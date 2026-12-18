@@ -1,4 +1,5 @@
 import { sb, $, $$, esc, montarLayout, configurado, urlSegura, srcCapa } from './app.js';
+import { formatarPorHora, formatarHoras, seloValor } from './valor.js';
 
 await montarLayout();
 const main = $('#conteudo');
@@ -13,6 +14,7 @@ main.insertAdjacentHTML('beforeend', `<h1>Promoções</h1>
       <option value="desconto">Maior desconto</option>
       <option value="populares">Mais populares</option>
       <option value="menor">Menor preço</option>
+      <option value="valor">Melhor R$ por hora</option>
       <option value="recentes">Atualizadas recentemente</option>
     </select>
   </div>
@@ -37,18 +39,26 @@ async function carregar(continuar = false) {
   $$('[data-min]').forEach((b) => b.classList.toggle('ativo', Number(b.dataset.min) === min));
   $$('[data-max]').forEach((b) => b.classList.toggle('ativo', Number(b.dataset.max) === max));
   const termo = $('#q').value.trim().replace(/[%,()]/g, '');
-  // !inner: filtra pelos campos do jogo (busca por nome)
-  let q = sb.from('deals').select('*, games!inner(slug,title,cover_url,igdb_rating_count)', { count: 'exact' }).gt('discount_pct', Math.max(min - 1, 0));
-  if (max) q = q.lte('price_cents', max);
-  if (termo) q = q.ilike('games.title', `%${termo}%`);
   const ordem = $('#ordem').value;
+  // R$/hora é calculado no banco (view deals_valor): ordenar no servidor mantém a paginação correta.
+  // Só entra quem tem tempo para zerar conhecido e preço > 0.
+  const porValor = ordem === 'valor';
+  let q = porValor
+    ? sb.from('deals_valor').select('*', { count: 'exact' }).not('centavos_por_hora', 'is', null)
+    : sb.from('deals').select('*, games!inner(slug,title,cover_url,igdb_rating_count)', { count: 'exact' });
+  q = q.gt('discount_pct', Math.max(min - 1, 0));
+  if (max) q = q.lte('price_cents', max);
+  if (termo) q = q.ilike(porValor ? 'game_title' : 'games.title', `%${termo}%`);
   if (ordem === 'desconto') q = q.order('discount_pct', { ascending: false });
   if (ordem === 'menor') q = q.order('price_cents', { ascending: true, nullsFirst: false });
   if (ordem === 'recentes') q = q.order('updated_at', { ascending: false });
   if (ordem === 'populares') q = q.order('games(igdb_rating_count)', { ascending: false, nullsFirst: false }); // ordena as promoções pelo jogo (relação 1:1)
+  if (porValor) q = q.order('centavos_por_hora', { ascending: true });
   q = q.order('id').range(pagina * POR_PAGINA, pagina * POR_PAGINA + POR_PAGINA - 1);
 
-  const { data: deals, count, error } = await q;
+  const { data: bruto, count, error } = await q;
+  // Normaliza a view para o mesmo formato dos cards
+  const deals = (bruto || []).map((d) => d.games ? d : { ...d, games: { slug: d.game_slug, title: d.game_title, cover_url: d.game_cover_url } });
   if (error) { $('#lista').innerHTML = '<p class="vazio">Erro ao carregar promoções.</p>'; return; }
   const html = deals.map((d) => `
     <div class="jogo-card">
@@ -57,6 +67,7 @@ async function carregar(continuar = false) {
         <a class="titulo" href="jogo.html?slug=${encodeURIComponent(d.games.slug)}" style="color:var(--texto)">${esc(d.games.title)}</a>
         <span><span class="tag amarela">-${d.discount_pct}%</span> <span class="tag">${esc(d.store)}</span></span>
         <span>${d.price_cents != null ? `<strong>${reais(d.price_cents)}</strong>` : ''} ${d.original_cents ? `<s class="muted">${reais(d.original_cents)}</s>` : ''}</span>
+        ${d.centavos_por_hora ? `<span><strong>${formatarPorHora(d.centavos_por_hora)}</strong> <span class="muted">· ${formatarHoras(d.tempo_seg / 3600)} para zerar</span><br>${seloValor(d.centavos_por_hora).texto}</span>` : ''}
         ${d.ends_at ? `<span class="muted">Até ${new Date(d.ends_at).toLocaleDateString('pt-BR')}</span>` : ''}
         ${d.url ? `<a class="btn pequeno" href="${urlSegura(d.url)}" target="_blank" rel="noopener noreferrer">Ver na loja</a>` : ''}
       </div>
