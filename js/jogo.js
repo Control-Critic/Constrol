@@ -1,5 +1,6 @@
 import { sb, $, esc, montarLayout, configurado, param, estrelas, plural, data, urlSegura, usuario, avatar, avatarHtml, toast, falha, denunciar, traduzirNoNavegador, carrossel, imgIgdb, srcCapa, urlCdn, perfil, reportarProblema } from './app.js';
 import { COLUNAS_POST, postHtml, ligarPosts, compositorHtml, ligarCompositor, verImagem } from './posts.js';
+import { horasParaZerar, centavosPorHora, formatarPorHora, formatarHoras, seloValor } from './valor.js';
 
 await montarLayout();
 const main = $('#conteudo');
@@ -117,6 +118,22 @@ async function carregar() {
           : '<div class="nota-grande" style="font-size:1.6rem">Sem notas ainda</div><a href="#form-review" class="muted">Seja o primeiro a avaliar no Control Critic →</a>'}
           ${g.igdb_rating ? `<p class="muted" style="margin-top:8px;font-size:.88rem">Nota da crítica e público (IGDB): <strong>${Math.round(g.igdb_rating)}/100</strong> · ${g.igdb_rating_count} votos</p>` : ''}
         </div>
+        ${(() => {
+          // Página de decisão: tudo para decidir numa olhada — notas, menor preço, tempo e R$/hora
+          const melhor = (deals || []).filter((d) => d.price_cents != null).sort((a, b) => a.price_cents - b.price_cents)[0];
+          const horas = horasParaZerar(g);
+          const cph = melhor ? centavosPorHora(melhor.price_cents, g) : null;
+          const selo = seloValor(cph);
+          if (!melhor && !horas) return '';
+          const linha = (rotulo, valor) => valor ? `<p style="margin:4px 0"><span class="muted">${rotulo}</span><br><strong>${valor}</strong></p>` : '';
+          return `<div class="cartao"><h2 class="h3">🧭 Vale a pena?</h2>
+            ${linha('Comunidade Control Critic', g.reviews_count ? `${Number(g.avg_rating).toFixed(1)}/5 (${plural(g.reviews_count, 'avaliação', 'avaliações')})` : 'ainda sem avaliações')}
+            ${linha('Crítica e público (IGDB)', g.igdb_rating ? `${Math.round(g.igdb_rating)}/100` : null)}
+            ${linha('Menor preço agora', melhor ? `${reais(melhor.price_cents)} na ${esc(melhor.store)}${melhor.discount_pct ? ` (-${melhor.discount_pct}%)` : ''}` : null)}
+            ${linha('Tempo para zerar', horas ? `${formatarHoras(horas)}${g.tempo_votos > 0 ? ` <span class="muted">(média de ${g.tempo_votos} registros, IGDB)</span>` : ''}` : null)}
+            ${cph ? `<p style="margin:8px 0 0"><span class="nota-grande" style="font-size:1.6rem">${formatarPorHora(cph)}</span><br>${selo.texto}</p>` : ''}
+          </div>`;
+        })()}
         <div class="cartao"><h2 class="h3">Onde comprar</h2><div class="lojas">
           ${LOJAS.filter(([k]) => g[k]).map(([k, ic, n]) => `<a href="${urlSegura(g[k])}" target="_blank" rel="noopener noreferrer" title="${n}"><img src="img/icones/${ic}.png" alt="${n}"></a>`).join('') || '<span class="muted">Sem links cadastrados.</span>'}
         </div>
