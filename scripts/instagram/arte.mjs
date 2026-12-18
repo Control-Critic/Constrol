@@ -393,8 +393,8 @@ const raiosMeme = (cx, cy) => Array.from({ length: 12 }, (_, i) => {
 
 // Meme original do Control Critic: texto em cima, o Adelino (com a skin do tema) no meio, a "resposta" embaixo.
 // Quando o meme fala de um jogo, a capa do catálogo aparece ao lado do Adelino.
-export async function arteMemeAuto({ topo, baixo, skin = 'meme', capaUrl = null, layout = 0 }) {
-  if (layout === 1) return memePaineis({ topo, baixo, skin, capaUrl });
+export async function arteMemeAuto({ topo, baixo, skin = 'meme', capaUrl = null, layout = 0, revelar = true }) {
+  if (layout === 1) return memePaineis({ topo, baixo: revelar ? baixo : '...', skin, capaUrl });
   const img = capaUrl ? await capa(capaUrl, 300, 400) : null;
   const t1 = titulo(topo, W / 2, 170, W - 112, 3, [76, 66, 58, 50], '#FFFFFF', 'middle');
   const t2 = ajustarTitulo(baixo, W - 112, 3, [80, 70, 60, 52]);
@@ -411,7 +411,8 @@ export async function arteMemeAuto({ topo, baixo, skin = 'meme', capaUrl = null,
     ${meio}
     <g transform="rotate(-1.2 ${W / 2} ${yBaixo + altCaixa / 2})">
       <rect x="46" y="${yBaixo - 22}" width="${W - 92}" height="${altCaixa}" rx="22" fill="${AMARELO}"/>
-      ${t2.linhas.map((l, i) => `<text x="${W / 2}" y="${yBaixo + t2.tam * (i + 0.9) * 1.08}" text-anchor="middle" font-family="Anton" font-size="${t2.tam}" fill="${PRETO}">${esc(l)}</text>`).join('')}
+      ${revelar ? t2.linhas.map((l, i) => `<text x="${W / 2}" y="${yBaixo + t2.tam * (i + 0.9) * 1.08}" text-anchor="middle" font-family="Anton" font-size="${t2.tam}" fill="${PRETO}">${esc(l)}</text>`).join('')
+        : `<text x="${W / 2}" y="${yBaixo + t2.tam * 0.9 * 1.08}" text-anchor="middle" font-family="Anton" font-size="${t2.tam}" fill="${PRETO}">. . .</text>`}
     </g>`;
   return renderizar(base(conteudo, null));
 }
