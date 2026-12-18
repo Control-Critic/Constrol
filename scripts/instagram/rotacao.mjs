@@ -2,7 +2,7 @@
 // a ordem em que os formatos devem ser tentados. O primeiro formato que tiver conteúdo é publicado.
 
 export const HORARIOS = {
-  manha: ['precos', 'antes-de-comprar', 'promo'],                       // útil, para salvar
+  manha: ['gratis', 'precos', 'antes-de-comprar', 'promo'],                       // útil, para salvar
   meio: ['meme', 'meme-auto'],                                           // meme todo dia: é o que mais traz e segura gente
   noite: ['noticias', 'opiniao', 'versus', 'zerou-largou', 'critica-comunidade', 'superestimado', 'versus-resultado', 'top-genero'], // notícia, opinião e comentário (ou Reels)
 };
