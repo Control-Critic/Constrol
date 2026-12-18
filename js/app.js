@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, UMAMI_WEBSITE_ID } from './config.js';
 
 // Aceita a URL com ou sem "/rest/v1" e barras no final
 const URL_PROJETO = SUPABASE_URL.trim().replace(/\/+(rest\/v1)?\/*$/, '');
@@ -136,8 +136,33 @@ export function contarEvento(nome) {
 }
 try {
   const hoje = new Date().toISOString().slice(0, 10);
-  if (localStorage.getItem('cc_visita') !== hoje) { localStorage.setItem('cc_visita', hoje); contarEvento('visita'); }
+  if (localStorage.getItem('cc_visita') !== hoje) {
+    localStorage.setItem('cc_visita', hoje); contarEvento('visita');
+    // Origem da visita do dia: só a categoria (utm_source ou domínio de referência), nunca a URL.
+    const utm = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase();
+    const ref = (() => { try { return new URL(document.referrer).hostname; } catch { return ''; } })();
+    const fonte = utm || ref;
+    const origem = /instagram/.test(fonte) ? 'origem_instagram'
+      : /google|bing|duckduckgo/.test(fonte) ? 'origem_google'
+      : /discord/.test(fonte) ? 'origem_discord'
+      : /whatsapp|wa\.me/.test(fonte) ? 'origem_whatsapp'
+      : /youtube|youtu\.be/.test(fonte) ? 'origem_youtube'
+      : /tiktok/.test(fonte) ? 'origem_tiktok'
+      : fonte && !fonte.includes(location.hostname) ? 'origem_outra' : 'origem_direta';
+    contarEvento(origem);
+  }
 } catch { /* sem armazenamento: não conta */ }
+// Página pública visitada (sem parâmetros): mostra onde o tráfego realmente chega.
+const PAGINA_EVENTO = { '/': 'pagina_inicio', '/index.html': 'pagina_inicio', '/jogos.html': 'pagina_jogos', '/jogo.html': 'pagina_jogo',
+  '/promocoes.html': 'pagina_promocoes', '/novidades.html': 'pagina_novidades', '/comunidades.html': 'pagina_comunidades',
+  '/comunidade.html': 'pagina_comunidade', '/feed.html': 'pagina_feed', '/perfil.html': 'pagina_perfil', '/lista.html': 'pagina_lista' };
+contarEvento(PAGINA_EVENTO[location.pathname] || 'pagina_outra');
+// Umami (opcional, só com ID configurado em js/config.js): sem cookies, respeita "Não rastrear".
+if (UMAMI_WEBSITE_ID && !semMetricas) {
+  const um = document.createElement('script');
+  um.defer = true; um.src = 'https://cloud.umami.is/script.js'; um.dataset.websiteId = UMAMI_WEBSITE_ID;
+  document.head.append(um);
+}
 document.addEventListener('click', (e) => { if (e.target.closest('a[href*="modo=cadastro"]')) contarEvento('clique_cadastro'); });
 addEventListener('appinstalled', () => contarEvento('instalou_app'));
 
